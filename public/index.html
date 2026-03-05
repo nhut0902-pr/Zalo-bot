@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zalo AI Bot Setup</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f2f5;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 400px;
+        }
+        h1 {
+            text-align: center;
+            color: #0068ff;
+        }
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: #0068ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        button:hover {
+            background-color: #0056d2;
+        }
+        #status {
+            margin-top: 1rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+            text-align: center;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cài đặt Zalo AI Bot</h1>
+        <div class="form-group">
+            <label for="zaloToken">Zalo Bot Token:</label>
+            <input type="text" id="zaloToken" placeholder="Nhập token từ Zalo Bot Platform">
+        </div>
+        <div class="form-group">
+            <label for="geminiApiKey">Gemini API Key:</label>
+            <input type="text" id="geminiApiKey" placeholder="Nhập Gemini API Key (Gemini 3.1 Flash)">
+        </div>
+        <button onclick="startBot()">Bắt đầu Bot</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        async function startBot() {
+            const zaloToken = document.getElementById('zaloToken').value;
+            const geminiApiKey = document.getElementById('geminiApiKey').value;
+            const statusDiv = document.getElementById('status');
+
+            if (!zaloToken || !geminiApiKey) {
+                statusDiv.innerText = "Vui lòng điền đầy đủ thông tin!";
+                statusDiv.className = "error";
+                statusDiv.style.display = "block";
+                return;
+            }
+
+            statusDiv.innerText = "Đang khởi động bot...";
+            statusDiv.className = "";
+            statusDiv.style.display = "block";
+
+            try {
+                const response = await fetch('/start-bot', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ zaloToken, geminiApiKey })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    statusDiv.innerText = data.message;
+                    statusDiv.className = "success";
+                } else {
+                    statusDiv.innerText = data.message;
+                    statusDiv.className = "error";
+                }
+            } catch (error) {
+                statusDiv.innerText = "Lỗi kết nối đến server!";
+                statusDiv.className = "error";
+            }
+        }
+    </script>
+</body>
+</html>
