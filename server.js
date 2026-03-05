@@ -15,29 +15,15 @@ let botInstance = null;
 let genAI = null;
 let model = null;
 
-app.post('/start-bot', async (req, res) => {
-    const { zaloToken, geminiApiKey } = req.body;
-
-    if (!zaloToken || !geminiApiKey) {
-        return res.status(400).json({ success: false, message: 'Thiếu Zalo Token hoặc Gemini API Key' });
-    }
-
+const startBotLogic = (zaloToken, geminiApiKey) => {
     try {
-        // Unfortunately node-zalo-bot 0.1.6 doesn't seem to have a robust way to stop the polling.
-        // In a real production app, we would manage this via separate processes or a more robust library.
-        // For this demonstration, we'll try to re-initialize.
-
-        console.log("Starting bot with provided keys...");
+        console.log("Starting bot with model: gemini-1.5-flash...");
 
         // Initialize Gemini
         genAI = new GoogleGenerativeAI(geminiApiKey);
-
-        // Use a fallback model strategy
-        const modelName = "gemini-1.5-flash"; // More stable/available model
-        model = genAI.getGenerativeModel({ model: modelName });
+        model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
         // Initialize Zalo Bot
-        // Note: Creating a new instance might lead to multiple polling loops if the library doesn't handle it.
         botInstance = new ZaloBot(zaloToken, { polling: true });
 
         botInstance.onText(/\/start/, (msg) => {
@@ -56,7 +42,6 @@ app.post('/start-bot', async (req, res) => {
         botInstance.on("message", async (msg) => {
             console.log("Bạn vừa nhận được tin nhắn mới", msg);
 
-            // Basic check for text messages
             if (msg.text && !msg.text.startsWith('/')) {
                 try {
                     const result = await model.generateContent(msg.text);
@@ -70,11 +55,35 @@ app.post('/start-bot', async (req, res) => {
             }
         });
 
-        console.log("Bot started successfully with model:", modelName);
-        res.json({ success: true, message: `Bot đã được khởi động với model ${modelName}!` });
+        console.log("Bot started successfully!");
+        return { success: true, message: 'Bot đã được khởi động thành công!' };
     } catch (error) {
         console.error("Start Bot Error:", error);
-        res.status(500).json({ success: false, message: 'Lỗi khi khởi động bot: ' + error.message });
+        return { success: false, message: 'Lỗi khi khởi động bot: ' + error.message };
+    }
+};
+
+// Check for environment variables (for Render auto-start)
+const ENV_ZALO_TOKEN = process.env.ZALO_BOT_TOKEN;
+const ENV_GEMINI_KEY = process.env.GEMINI_API_KEY;
+
+if (ENV_ZALO_TOKEN && ENV_GEMINI_KEY) {
+    console.log("Environment variables found. Auto-starting bot...");
+    startBotLogic(ENV_ZALO_TOKEN, ENV_GEMINI_KEY);
+}
+
+app.post('/start-bot', (req, res) => {
+    const { zaloToken, geminiApiKey } = req.body;
+
+    if (!zaloToken || !geminiApiKey) {
+        return res.status(400).json({ success: false, message: 'Thiếu Zalo Token hoặc Gemini API Key' });
+    }
+
+    const result = startBotLogic(zaloToken, geminiApiKey);
+    if (result.success) {
+        res.json(result);
+    } else {
+        res.status(500).json(result);
     }
 });
 
