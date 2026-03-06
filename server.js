@@ -17,7 +17,16 @@ let model = null;
 
 const startBotLogic = (zaloToken, geminiApiKey) => {
     try {
-        console.log("Starting bot with model: gemini-1.5-flash...");
+        console.log("Starting bot initialization...");
+
+        // Basic instance management: if a bot exists, we warn.
+        // Some libraries don't have a clean stopPolling, so we check if it exists.
+        if (botInstance) {
+            console.log("Stopping previous bot instance (if possible)...");
+            if (typeof botInstance.stopPolling === 'function') {
+                botInstance.stopPolling();
+            }
+        }
 
         // Initialize Gemini
         genAI = new GoogleGenerativeAI(geminiApiKey);
@@ -26,10 +35,20 @@ const startBotLogic = (zaloToken, geminiApiKey) => {
         // Initialize Zalo Bot
         botInstance = new ZaloBot(zaloToken, { polling: true });
 
-        botInstance.onText(/\/start/, (msg) => {
-            botInstance.sendMessage(msg.chat.id, `Chào ${msg.from.display_name}! Tôi là chatbot tích hợp Gemini!`);
+        // Error handling for Zalo API
+        botInstance.on('polling_error', (error) => {
+            console.error("Zalo Polling Error:", error.message || error);
+            if (error.message && error.message.includes('401')) {
+                console.error("LỖI: Token Zalo không hợp lệ (401 Unauthorized). Vui lòng kiểm tra lại mã thông báo của bạn.");
+            }
         });
 
+        // Command: /bắt đầu (as requested)
+        botInstance.onText(/bắt đầu/, (msg) => {
+            botInstance.sendMessage(msg.chat.id, `Chào ${msg.from.display_name}! Tôi là chatbot AI tích hợp Gemini. Bạn có thể bắt đầu trò chuyện với tôi!`);
+        });
+
+        // Command: /echo
         botInstance.onText(/\/echo (.+)/, (msg, match) => {
             let message = match[1];
             if (message) {
@@ -39,36 +58,38 @@ const startBotLogic = (zaloToken, geminiApiKey) => {
             }
         });
 
+        // General message handling
         botInstance.on("message", async (msg) => {
-            console.log("Bạn vừa nhận được tin nhắn mới", msg);
+            console.log("Received message:", msg);
 
-            if (msg.text && !msg.text.startsWith('/')) {
+            // Skip commands and empty messages
+            if (msg.text && !msg.text.startsWith('/') && !msg.text.includes('bắt đầu')) {
                 try {
                     const result = await model.generateContent(msg.text);
                     const response = await result.response;
                     const text = response.text();
                     botInstance.sendMessage(msg.chat.id, text);
                 } catch (error) {
-                    console.error("Gemini Error:", error);
-                    botInstance.sendMessage(msg.chat.id, "Lỗi Gemini: " + error.message);
+                    console.error("Gemini AI Error:", error);
+                    botInstance.sendMessage(msg.chat.id, "Xin lỗi, tôi gặp lỗi khi xử lý tin nhắn qua Gemini AI.");
                 }
             }
         });
 
-        console.log("Bot started successfully!");
-        return { success: true, message: 'Bot đã được khởi động thành công!' };
+        console.log("Bot initialization completed successfully.");
+        return { success: true, message: 'Bot đã được khởi động! Nếu bạn nhận được lỗi 401 Unauthorized trong console, vui lòng kiểm tra lại Token Zalo.' };
     } catch (error) {
-        console.error("Start Bot Error:", error);
+        console.error("Critical Start Error:", error);
         return { success: false, message: 'Lỗi khi khởi động bot: ' + error.message };
     }
 };
 
-// Check for environment variables (for Render auto-start)
+// Auto-start for Render
 const ENV_ZALO_TOKEN = process.env.ZALO_BOT_TOKEN;
 const ENV_GEMINI_KEY = process.env.GEMINI_API_KEY;
 
 if (ENV_ZALO_TOKEN && ENV_GEMINI_KEY) {
-    console.log("Environment variables found. Auto-starting bot...");
+    console.log("Auto-starting bot from environment variables...");
     startBotLogic(ENV_ZALO_TOKEN, ENV_GEMINI_KEY);
 }
 
@@ -92,5 +113,5 @@ app.get('/', (req, res) => {
 });
 
 app.listen(port, '0.0.0.0', () => {
-    console.log(`Server is running on http://0.0.0.0:${port}`);
+    console.log(`Web Server active on port ${port}`);
 });
