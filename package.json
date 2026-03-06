@@ -1,17 +1,12 @@
 {
-  "name": "zalo-ai-bot",
+  "name": "web-screen-recorder",
   "version": "1.0.0",
-  "description": "Zalo AI Bot with Gemini integration",
+  "description": "A web-based screen recorder like Loom",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
-    "body-parser": "^1.20.2",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "node-zalo-bot": "^0.1.6"
+    "express": "^4.19.2"
   }
 }

@@ -3,132 +3,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zalo AI Bot Setup</title>
+    <title>Web Screen Recorder - Loom Clone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f0f2f5;
-            margin: 0;
+        .webcam-bubble {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 9999;
+            background: #000;
+            cursor: move;
         }
-        .container {
-            background-color: white;
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            width: 400px;
-        }
-        h1 {
-            text-align: center;
-            color: #0068ff;
-        }
-        .form-group {
-            margin-bottom: 1rem;
-        }
-        label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: bold;
-        }
-        input {
+        .webcam-bubble video {
             width: 100%;
-            padding: 0.5rem;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
         }
-        button {
-            width: 100%;
-            padding: 0.75rem;
-            background-color: #0068ff;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 1rem;
+        .recording-indicator {
+            animation: pulse 1.5s infinite;
         }
-        button:hover {
-            background-color: #0056d2;
-        }
-        #status {
-            margin-top: 1rem;
-            padding: 0.5rem;
-            border-radius: 4px;
-            text-align: center;
-            display: none;
-            font-size: 0.9rem;
-            line-height: 1.4;
-        }
-        .success {
-            background-color: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        .error {
-            background-color: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Cài đặt Zalo AI Bot</h1>
-        <div class="form-group">
-            <label for="zaloToken">Zalo Bot Token:</label>
-            <input type="text" id="zaloToken" placeholder="Nhập mã thông báo Zalo Bot">
+<body class="bg-gray-100 font-sans min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-2xl p-8 text-center">
+        <h1 class="text-4xl font-bold text-indigo-600 mb-2">Web Screen Recorder</h1>
+        <p class="text-gray-500 mb-8 italic">Ghi màn hình giống Loom ngay trên trình duyệt</p>
+
+        <div id="setup-view" class="space-y-6">
+            <div class="flex justify-center space-x-4">
+                <button id="start-setup" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-full font-semibold transition-all shadow-lg flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Bắt đầu quay
+                </button>
+            </div>
+            <p class="text-sm text-gray-400">Chọn "Entire Screen" để quay được các ứng dụng ngoài trình duyệt</p>
         </div>
-        <div class="form-group">
-            <label for="geminiApiKey">Gemini API Key:</label>
-            <input type="text" id="geminiApiKey" placeholder="Nhập mã API Gemini">
+
+        <div id="recording-view" class="hidden space-y-6">
+            <div class="flex items-center justify-center space-x-4">
+                <div class="w-3 h-3 bg-red-600 rounded-full recording-indicator"></div>
+                <span id="timer" class="text-2xl font-mono font-bold">00:00</span>
+            </div>
+
+            <div class="flex justify-center space-x-4">
+                <button id="stop-recording" class="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-full font-semibold transition-all shadow-lg flex items-center">
+                    <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H10a1 1 0 01-1-1v-4z"></path></svg>
+                    Dừng và tải về
+                </button>
+            </div>
         </div>
-        <button onclick="startBot()">Bắt đầu Bot</button>
-        <div id="status"></div>
+
+        <div id="preview-container" class="mt-8 hidden">
+            <h2 class="text-xl font-bold mb-4">Xem lại</h2>
+            <video id="preview-video" controls class="w-full rounded-lg shadow-inner bg-black"></video>
+            <a id="download-link" class="mt-4 inline-block bg-indigo-100 text-indigo-700 px-6 py-2 rounded-lg font-semibold hover:bg-indigo-200">Tải xuống Video</a>
+        </div>
+    </div>
+
+    <!-- Webcam Bubble -->
+    <div id="webcam-bubble" class="webcam-bubble hidden">
+        <video id="webcam-video" autoplay muted></video>
     </div>
 
     <script>
-        async function startBot() {
-            const zaloToken = document.getElementById('zaloToken').value.trim();
-            const geminiApiKey = document.getElementById('geminiApiKey').value.trim();
-            const statusDiv = document.getElementById('status');
+        let mediaRecorder;
+        let recordedChunks = [];
+        let startTime;
+        let timerInterval;
 
-            if (!zaloToken || !geminiApiKey) {
-                statusDiv.innerText = "Vui lòng điền đầy đủ mã thông báo và mã API!";
-                statusDiv.className = "error";
-                statusDiv.style.display = "block";
-                return;
-            }
+        const setupView = document.getElementById('setup-view');
+        const recordingView = document.getElementById('recording-view');
+        const webcamBubble = document.getElementById('webcam-bubble');
+        const webcamVideo = document.getElementById('webcam-video');
+        const timerDisplay = document.getElementById('timer');
+        const previewContainer = document.getElementById('preview-container');
+        const previewVideo = document.getElementById('preview-video');
+        const downloadLink = document.getElementById('download-link');
 
-            statusDiv.innerText = "Đang kiểm tra và khởi động...";
-            statusDiv.className = "";
-            statusDiv.style.display = "block";
-
+        document.getElementById('start-setup').addEventListener('click', async () => {
             try {
-                const response = await fetch('/start-bot', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ zaloToken, geminiApiKey })
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { cursor: "always" },
+                    audio: true
                 });
 
-                const data = await response.json();
+                const userStream = await navigator.mediaDevices.getUserMedia({
+                    video: true,
+                    audio: true
+                });
 
-                if (data.success) {
-                    statusDiv.innerText = data.message;
-                    statusDiv.className = "success";
-                } else {
-                    statusDiv.innerText = data.message;
-                    statusDiv.className = "error";
-                }
-            } catch (error) {
-                statusDiv.innerText = "Lỗi kết nối đến máy chủ!";
-                statusDiv.className = "error";
+                webcamVideo.srcObject = userStream;
+                webcamBubble.classList.remove('hidden');
+
+                const combinedStream = new MediaStream([
+                    ...screenStream.getVideoTracks(),
+                    ...userStream.getAudioTracks()
+                ]);
+
+                screenStream.getVideoTracks()[0].onended = () => stopRecording();
+
+                startRecording(combinedStream);
+
+                setupView.classList.add('hidden');
+                recordingView.classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert("Lỗi: Không thể khởi động quay màn hình.");
             }
+        });
+
+        function startRecording(stream) {
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                previewVideo.src = url;
+                downloadLink.href = url;
+                downloadLink.download = `loom-clone-${Date.now()}.webm`;
+                previewContainer.classList.remove('hidden');
+                webcamBubble.classList.add('hidden');
+                stream.getTracks().forEach(track => track.stop());
+            };
+
+            mediaRecorder.start();
+            startTime = Date.now();
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 1000);
         }
+
+        document.getElementById('stop-recording').addEventListener('click', () => stopRecording());
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+            clearInterval(timerInterval);
+        }
+
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const secs = (elapsed % 60).toString().padStart(2, '0');
+            timerDisplay.innerText = `${mins}:${secs}`;
+        }
+
+        // Draggable bubble
+        let isDragging = false;
+        let offset = { x: 0, y: 0 };
+        webcamBubble.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            offset.x = e.clientX - webcamBubble.offsetLeft;
+            offset.y = e.clientY - webcamBubble.offsetTop;
+        });
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                webcamBubble.style.left = (e.clientX - offset.x) + 'px';
+                webcamBubble.style.top = (e.clientY - offset.y) + 'px';
+                webcamBubble.style.bottom = 'auto';
+            }
+        });
+        document.addEventListener('mouseup', () => isDragging = false);
     </script>
 </body>
 </html>
